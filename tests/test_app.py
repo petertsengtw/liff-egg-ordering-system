@@ -34,6 +34,22 @@ class TestFlaskApp(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'<!DOCTYPE html>', response.data)
     
+    def test_health_route(self):
+        """測試健康檢查路由回傳 JSON，且不載入 LIFF"""
+        response = self.client.get('/health')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"status": "ok"})
+        self.assertEqual(response.headers['Cache-Control'], 'no-store')
+        self.assertNotIn(b'liff', response.data.lower())
+
+    def test_health_not_redirected_in_production(self):
+        """測試生產環境下 HTTP 健康檢查不會被轉址，其他路由仍強制 HTTPS"""
+        with patch.dict(self.app.config, {'TESTING': False, 'DEBUG': False}):
+            health = self.client.get('/health')
+            home = self.client.get('/')
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(home.status_code, 301)
+
     def test_login_get(self):
         """測試登入頁面 GET 請求"""
         response = self.client.get('/login')
