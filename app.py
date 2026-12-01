@@ -68,6 +68,12 @@ def home():
     return render_template('index.html')
 
 
+@app.route('/health', methods=['GET'])
+def health():
+    """健康檢查 (不需 LIFF、不需登入、不查詢資料庫)"""
+    return {"status": "ok"}, 200, {"Cache-Control": "no-store"}
+
+
 @app.route('/admin')
 def admin_page():
     """管理員後台"""
@@ -306,7 +312,11 @@ def enforce_https():
     # 在本地開發環境中不強制 HTTPS
     if app.debug:
         return
-    
+
+    # 健康檢查可能由平台內部以 HTTP 呼叫，需直接回應 200 而非轉址
+    if request.path == '/health':
+        return
+
     # 檢查是否在代理後面 (X-Forwarded-Proto)
     if request.headers.get('X-Forwarded-Proto', 'http') == 'http':
         from flask import redirect
